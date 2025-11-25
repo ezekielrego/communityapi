@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Successful</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      background: #0f172a; 
+      color: #f8fafc; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      min-height: 100vh; 
+      margin: 0; 
+    }
+    .box { 
+      background: #1e293b; 
+      padding: 28px; 
+      border-radius: 12px; 
+      text-align: center; 
+      max-width: 520px; 
+      width: 92%; 
+      border: 1px solid #334155; 
+    }
+    h1 { 
+      margin: 0 0 8px 0; 
+      font-size: 22px; 
+      color: #10b981;
+    }
+    p { 
+      margin: 6px 0; 
+      color: #cbd5e1; 
+    }
+    .loading {
+      margin: 20px 0;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Login Successful!</h1>
+    <p>You have been successfully logged in with Google.</p>
+    <p class="loading">Redirecting you back to the app...</p>
+  </div>
+  <script>
+    (function() {
+      // Get token and platform from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const token = urlParams.get('token');
+      const platform = '{{ platform|default:"web" }}';  // Get platform from backend
+      const userData = {{ user_data|safe }};
+      
+      if (!token) {
+        document.querySelector('.box').innerHTML = '<h1>Error</h1><p>No token found. Please try logging in again.</p>';
+        return;
+      }
+      
+      // Store token and user data in localStorage for the app to pick up (web only)
+      if (platform === 'web') {
+        try {
+          localStorage.setItem('google_oauth_token', token);
+          if (userData) {
+            localStorage.setItem('google_oauth_user', JSON.stringify(userData));
+          }
+        } catch (e) {
+          console.error('Error storing in localStorage:', e);
+        }
+      }
+      
+      // Try to send token to parent window (if opened in popup/iframe)
+      if (window.opener) {
+        try {
+          window.opener.postMessage({
+            type: 'GOOGLE_OAUTH_SUCCESS',
+            token: token,
+            user: userData
+          }, '*');
+          window.close();
+          return;
+        } catch (e) {
+          console.error('Error sending message to opener:', e);
+        }
+      }
+      
+      // Redirect based on platform
+      if (platform === 'mobile') {
+        // Detect if we're in a mobile browser (including Expo Go via ADB reverse)
+        const isMobileBrowser = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const currentHost = window.location.hostname;
+        
+        // Try multiple deep link approaches
+        const deepLinkUrl = `com.community.app://auth?token=${encodeURIComponent(token)}`;
+        
+        // For Expo Go, try to use the Expo dev server URL if we can detect it
+        // When using ADB reverse, the hostname might be localhost or the device IP
+        const expoUrls = [
+          `exp://${currentHost}:8081/--/auth?token=${encodeURIComponent(token)}`, // Expo Go deep link
+          `exp://${currentHost}:19000/--/auth?token=${encodeURIComponent(token)}`, // Alternative Expo port
+        ];
+        
+        // Try custom deep link first (for production builds)
+        setTimeout(() => {
+          try {
+            window.location.href = deepLinkUrl;
+          } catch (e) {
+            console.log('Custom deep link failed, trying Expo URL');
+          }
+        }, 300);
+        
+        // Also try Expo URLs (for Expo Go)
+        if (isMobileBrowser && (currentHost === 'localhost' || currentHost === '127.0.0.1' || currentHost.includes('192.168') || currentHost.includes('10.0'))) {
+          setTimeout(() => {
+            // Try Expo deep link
+            for (const expoUrl of expoUrls) {
+              try {
+                window.location.href = expoUrl;
+                break;
+              } catch (e) {
+                continue;
+              }
+            }
+          }, 600);
+        }
+        
+        // Fallback: Show instructions for manual return
+        setTimeout(() => {
+          document.querySelector('.box').innerHTML = `
+            <h1>Login Successful!</h1>
+            <p>You have been successfully logged in with Google.</p>
+            <p style="font-size: 12px; color: #94a3b8; margin-top: 12px;">Please return to the app - your login will be automatically detected.</p>
+          `;
+        }, 2000);
+      } else {
+        // For web apps, try to detect the app URL or use common ports
+        const currentHost = window.location.hostname;
+        const appUrls = [
+          `http://${currentHost}:8081`,  // Expo web dev server
+          `http://${currentHost}:19006`,  // Alternative Expo port
+          `http://localhost:8081`,
+          window.location.origin.replace(':8000', ':8081') // Replace backend port with app port
+        ];
+        
+        // Try to redirect to app
+        let redirected = false;
+        for (const appUrl of appUrls) {
+          try {
+            // Try to redirect with token
+            setTimeout(() => {
+              if (!redirected) {
+                const redirectUrl = `${appUrl}?token=${encodeURIComponent(token)}`;
+                window.location.href = redirectUrl;
+                redirected = true;
+              }
+            }, 500);
+            break;
+          } catch (e) {
+            continue;
+          }
+        }
+        
+        // Fallback: show token if redirect doesn't work
+        setTimeout(() => {
+          if (!redirected) {
+            document.querySelector('.box').innerHTML = `
+              <h1>Login Successful!</h1>
+              <p>Your token has been generated. Please return to the app - it should automatically detect the login.</p>
+              <p style="background: #0f172a; padding: 12px; border-radius: 6px; word-break: break-all; font-family: monospace; font-size: 12px; margin: 12px 0;">${token}</p>
+              <p style="font-size: 12px; color: #94a3b8;">You can close this window and return to the app.</p>
+            `;
+          }
+        }, 2000);
+      }
+    })();
+  </script>
+</body>
+</html>
+

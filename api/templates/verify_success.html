@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Email Verified</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+    .box { background: #1e293b; padding: 28px; border-radius: 12px; text-align: center; max-width: 520px; width: 92%; border: 1px solid #334155; }
+    h1 { margin: 0 0 8px 0; font-size: 22px; }
+    p { margin: 6px 0; color: #cbd5e1; }
+    .ok { margin-top: 12px; display: inline-block; background: #10b981; color: #0f172a; padding: 10px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+  </style>
+  </head>
+  <body>
+    <div class="box">
+      <h1>Email Verified</h1>
+      <p>Thanks {{ user.get_full_name|default:user.username }}. Your email has been verified successfully.</p>
+      <p>You can close this window and return to the app.</p>
+      <a class="ok" href="#" onclick="window.close(); return false;">Close</a>
+    </div>
+  </body>
+  </html>
+
+

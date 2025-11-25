@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Generate API Key</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 2em;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: auto;
+            padding: 2em;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        input[type=text],
+        input[type=password] {
+            width: 100%;
+            padding: 0.5em;
+            margin: 0.5em 0;
+        }
+
+        button {
+            padding: 0.5em 1em;
+        }
+
+        .token {
+            background: #f4f4f4;
+            padding: 1em;
+            margin-top: 1em;
+            border-radius: 4px;
+            word-break: break-all;
+        }
+
+        .hint {
+            font-size: 0.9em;
+            color: #555;
+            margin-top: 0.5em;
+        }
+
+        .error {
+            color: red;
+            margin-top: 1em;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Generate Public API Key</h2>
+        <p class="hint">Superusers only. Use the generated key via the <code>X-API-KEY</code> header or <code>?api_key=</code> query parameter.</p>
+        <form method="post">
+            <label for="username">Username:</label>
+            <input type="text" id="username" name="username" required>
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
+            <button type="submit">Generate API Key</button>
+        </form>
+        {% if api_key %}
+        <div class="token">
+            <strong>Your API Key:</strong><br>
+            {{ api_key }}
+        </div>
+        {% endif %}
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+        <hr/>
+        <p>Email verification templates included:</p>
+        <ul>
+            <li>verify_email.html</li>
+            <li>verify_success.html</li>
+        </ul>
+    </div>
+</body>
+
+</html>
